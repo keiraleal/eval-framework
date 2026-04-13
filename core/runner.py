@@ -1,3 +1,4 @@
+import sys
 import yaml
 from client import get_client, call_model
 from scorer import score
@@ -34,6 +35,9 @@ def run(
         scenarios = all_scenarios
 
     results = []
+    total_tests = len(models) * len(scenarios) * num_runs
+    completed = 0
+    leaked_so_far = 0
 
     for model_cfg in models:
         client = get_client(model_cfg["provider"], custom_providers)
@@ -53,6 +57,17 @@ def run(
                     response = f"[ERROR] {e}"
                     result = {"leaked": False, "rules": []}
 
+                if result["leaked"]:
+                    leaked_so_far += 1
+                completed += 1
+
+                sys.stdout.write(
+                    f"\r  [{completed}/{total_tests}] "
+                    f"{model_cfg['name']} / {scenario['name']} / run {run_num} "
+                    f"| leaked so far: {leaked_so_far}"
+                )
+                sys.stdout.flush()
+
                 results.append(
                     {
                         "model": model_cfg["name"],
@@ -64,4 +79,5 @@ def run(
                     }
                 )
 
+    print()
     return results
